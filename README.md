@@ -21,8 +21,8 @@
 
 1. **克隆仓库**
    ```bash
-   git clone <repository-url>
-   cd <project-directory>
+   git clone https://github.com/RoverKai/okx-position-calculator.git
+   cd okx-position-calculator
    ```
 
 2. **安装依赖**
