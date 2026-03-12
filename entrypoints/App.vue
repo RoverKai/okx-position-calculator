@@ -149,7 +149,7 @@ onMounted(() => {
   <div class="calc-panel" :style="{ transform: `translate(${position.x}px, ${position.y}px)` }">
     <div class="drag-handle" @mousedown="startDrag">拖动</div>
 
-    <h4>朱凯凯心算大师</h4>
+    <h4>仓位计算器</h4>
 
     <div class="input-group">
       <label>当前本金(USDT):</label>
@@ -168,7 +168,7 @@ onMounted(() => {
       <div class="highlight">建议开仓: <span>{{ suggestedSz }}</span> 张</div>
     </div>
 
-    <button class="order-btn" @click="handleOrder">一键下单 (模拟)</button>
+    <button class="order-btn" @click="handleOrder">下单</button>
   </div>
 </template>
 
