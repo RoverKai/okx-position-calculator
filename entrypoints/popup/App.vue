@@ -1,42 +1,66 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { apiSettingsStorage } from '../utils/storage';
 
 const form = ref({ apiKey: '', apiSecret: '', passphrase: '' });
 const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle');
 const errorMsg = ref('');
 
+// 自动保存的防抖计时器
+let saveTimeout: number | null = null;
+
 onMounted(async () => {
   const data = await apiSettingsStorage.getValue();
   if (data) form.value = { ...data };
 });
 
-const handleSave = async () => {
+// 当表单数据变化时自动保存
+watch(form, (newValue) => {
+  // 清除之前的计时器
+  if (saveTimeout) {
+    clearTimeout(saveTimeout);
+  }
+  // 设置新的计时器，延迟500ms保存
+  saveTimeout = setTimeout(async () => {
+    try {
+      await apiSettingsStorage.setValue({ ...newValue });
+      console.log('Settings auto-saved');
+    } catch (err) {
+      console.error('Auto-save failed:', err);
+    }
+  }, 500);
+}, { deep: true });
+
+const handleVerify = async () => {
   status.value = 'loading';
   errorMsg.value = '';
 
   try {
-    const rawFormValue = JSON.parse(JSON.stringify(form.value));
-    // 调用 background.ts 中的逻辑进行校验
-    browser.runtime.sendMessage({
-      type: 'VALIDATE_API_KEY',
-      data: rawFormValue
-    }).then(result => {
-      apiSettingsStorage.setValue(rawFormValue).then(res => {
-        status.value = 'success';
-        setTimeout(() => (status.value = 'idle'), 2000);
-      }).catch(err => {
-        console.error('error while setting storage', err);
-      });
-    }).catch(err => {
+    // 从存储中获取最新的数据，而不是表单数据
+    const savedData = await apiSettingsStorage.getValue();
+    if (!savedData || !savedData.apiKey || !savedData.apiSecret || !savedData.passphrase) {
       status.value = 'error';
-      errorMsg.value = err || 'Verification failed';
-      console.error(err);
+      errorMsg.value = 'Please save API settings first';
+      return;
+    }
+
+    // 调用 background.ts 中的逻辑进行校验
+    const result = await browser.runtime.sendMessage({
+      type: 'VALIDATE_API_KEY',
+      data: savedData
     });
 
-  } catch (e) {
+    if (result.success) {
+      status.value = 'success';
+      setTimeout(() => (status.value = 'idle'), 2000);
+    } else {
+      status.value = 'error';
+      errorMsg.value = result.msg || 'Verification failed';
+    }
+  } catch (err) {
     status.value = 'error';
-    errorMsg.value = 'Service worker error';
+    errorMsg.value = err.message || 'Service worker error';
+    console.error(err);
   }
 };
 </script>
@@ -68,11 +92,14 @@ const handleSave = async () => {
         {{ errorMsg }}
       </div>
 
-      <button @click="handleSave" :disabled="status === 'loading'">
+      <button @click="handleVerify" :disabled="status === 'loading'">
         <span v-if="status === 'loading'" class="loader"></span>
         <span v-else-if="status === 'success'">VERIFIED ✓</span>
-        <span v-else>SAVE & VERIFY</span>
+        <span v-else>VERIFY</span>
       </button>
+      <div class="save-hint">
+        Settings are auto-saved when you stop typing
+      </div>
     </div>
   </div>
 </template>
@@ -205,5 +232,13 @@ button:disabled {
   100% {
     transform: rotate(360deg);
   }
+}
+
+.save-hint {
+  font-size: 9px;
+  color: #999;
+  text-align: center;
+  margin-top: 8px;
+  font-style: italic;
 }
 </style>
