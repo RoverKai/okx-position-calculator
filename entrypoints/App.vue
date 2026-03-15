@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { apiSettingsStorage } from './utils/storage';
 // --- 状态数据 ---
-const amount = ref(14.03);
+const amount = ref(0.00);
 const slPriceInput = ref('');
 const currentPx = ref(0);
 const riskRate = 0.02;
@@ -203,7 +203,7 @@ onMounted(() => {
 
     <div class="input-group">
       <label>当前本金(USDT):</label>
-      <input type="number" v-model="amount">
+      <input type="number" v-model="amount" disabled>
     </div>
 
     <div class="input-group">
