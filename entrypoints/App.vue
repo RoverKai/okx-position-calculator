@@ -10,6 +10,52 @@ const xpath = "/html/body/div[1]/div/div/div/div[3]/div/div[1]/div/div/div[2]/di
 // 点差设置
 const spread = ref(0.1);
 
+// 查询USDT余额
+const fetchUSDTBalance = async () => {
+  try {
+    const { apiKey, apiSecret, passphrase } = await apiSettingsStorage.getValue();
+    
+    // 如果没有API凭证，则跳过
+    if (!apiKey || !apiSecret || !passphrase) {
+      console.warn('API凭证未设置，无法查询余额');
+      return;
+    }
+
+    // 发送消息给background脚本来处理API调用
+    const response = await browser.runtime.sendMessage({
+      type: 'GET_BALANCE',
+      data: {
+        apiKey,
+        apiSecret,
+        passphrase,
+        ccy: 'USDT'
+      }
+    });
+
+    if (response && response.success) {
+      // 解析响应数据，找到USDT余额
+      // 根据OKX API响应结构，余额在data[0].details中
+      const balanceData = response.data;
+      if (balanceData && balanceData.length > 0) {
+        const details = balanceData[0].details;
+        if (details && details.length > 0) {
+          const usdtDetail = details.find((d: any) => d.ccy === 'USDT');
+          if (usdtDetail) {
+            // 更新amount为USDT余额
+            amount.value = parseFloat(usdtDetail.cashBal) || 0;
+            return;
+          }
+        }
+      }
+      console.warn('未找到USDT余额信息');
+    } else {
+      console.error('查询余额失败:', response?.error);
+    }
+  } catch (error) {
+    console.error('查询余额时出错:', error);
+  }
+};
+
 // --- 拖拽逻辑 ---
 const position = ref({ x: 0, y: 0 });
 const isDragging = ref(false);
@@ -144,6 +190,8 @@ const handleOrder = async () => {
 
 onMounted(() => {
   setInterval(fetchPrice, 500);
+  // 查询USDT余额
+  fetchUSDTBalance();
 });
 </script>
 
