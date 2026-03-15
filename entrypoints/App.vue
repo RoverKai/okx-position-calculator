@@ -174,10 +174,6 @@ const handleOrder = async () => {
     browser.runtime.sendMessage({
       type: 'PLACE_ORDER',
       data: orderData
-    }).then(response => {
-      console.log('下单成功：', response);
-      
-      alert(response.data[0].sMsg)
     }).catch(err => {
       alert('下单失败: ' + (err || '未知错误'));
     });
@@ -190,10 +186,13 @@ const handleOrder = async () => {
 };
 
 onMounted(() => {
-  setInterval(fetchPrice, 500);
-  // 查询USDT余额
-  fetchUSDTBalance();
+  setInterval(fetchPriceAndBalance, 500);
 });
+
+const fetchPriceAndBalance = () => {
+  fetchPrice();
+  fetchUSDTBalance();
+}
 </script>
 
 <template>
@@ -204,7 +203,7 @@ onMounted(() => {
 
     <div class="input-group">
       <label>当前本金(USDT):</label>
-      <input type="text" :value="amount.toFixed(2)" disabled>
+      <input type="text" :value="amount?.toFixed(2)" disabled>
     </div>
 
     <div class="input-group">
