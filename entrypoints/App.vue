@@ -96,10 +96,10 @@ const getSide = () => {
 
 const getPx = (side: 'buy' | 'sell') => {
   if (side === 'buy') {
-    return currentPx.value - 0.1;
+    return currentPx.value + 0.1;
   }
   if (side === 'sell') {
-    return currentPx.value + 0.1;
+    return currentPx.value - 0.1;
   }
   // fallback
   return currentPx.value;
