@@ -7,6 +7,8 @@ const slPriceInput = ref('');
 const currentPx = ref(0);
 const riskRate = 0.02;
 const xpath = "/html/body/div[1]/div/div/div/div[3]/div/div[1]/div/div/div[2]/div/div[1]/div/div/a/div/span[4]";
+// 点差设置
+const spread = ref(0.1);
 
 // --- 拖拽逻辑 ---
 const position = ref({ x: 0, y: 0 });
@@ -96,10 +98,10 @@ const getSide = () => {
 
 const getPx = (side: 'buy' | 'sell') => {
   if (side === 'buy') {
-    return currentPx.value + 0.1;
+    return currentPx.value + spread.value;
   }
   if (side === 'sell') {
-    return currentPx.value - 0.1;
+    return currentPx.value - spread.value;
   }
   // fallback
   return currentPx.value;
@@ -159,6 +161,11 @@ onMounted(() => {
     <div class="input-group">
       <label>止损价格:</label>
       <input v-model="slPriceInput" placeholder="手动输入">
+    </div>
+
+    <div class="input-group">
+      <label>点差设置:</label>
+      <input type="number" v-model="spread" step="0.01" min="0">
     </div>
 
     <hr>
