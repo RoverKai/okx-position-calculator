@@ -19,6 +19,13 @@ export default defineBackground(() => {
       return true;
     }
 
+    if (message.type === 'GET_BALANCE') {
+      getBalance(message)
+        .then(result => sendResponse(result))
+        .catch(err => sendResponse({ success: false, msg: String(err) }));
+      return true;
+    }
+
     return false;
   });
 });
@@ -102,5 +109,39 @@ const placeOrder = async (message: any) => {
   } catch (err) {
     console.error('fetch 失败', err);
     return { success: false, msg: String(err) };
+  }
+}
+
+const getBalance = async (message: any) => {
+  const { apiKey, apiSecret, passphrase, ccy } = message.data;
+  try {
+    // 1. 准备请求参数
+    const timestamp = new Date().toISOString();
+    const method = 'GET';
+    const requestPath = `/api/v5/account/balance?ccy=${ccy}`;
+
+    // 2. 计算签名 (OKX 签名公式: timestamp + method + requestPath + body)
+    // GET 请求 body 为空字符串
+    const signMessage = timestamp + method + requestPath;
+    const hash = hmacSHA256(signMessage, apiSecret);
+    const sign = Base64.stringify(hash);
+
+    // 3. 发送请求并返回可序列化的结果
+    const res = await fetch(`https://www.okx.com${requestPath}`, {
+      method: method,
+      headers: {
+        'OK-ACCESS-KEY': apiKey,
+        'OK-ACCESS-SIGN': sign,
+        'OK-ACCESS-TIMESTAMP': timestamp,
+        'OK-ACCESS-PASSPHRASE': passphrase,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await res.json().catch(() => null);
+    return { success: res.ok, data: data.data };
+  } catch (error) {
+    console.error('Fetch Error in getBalance:', error);
+    return { success: false, msg: '网络连接失败，请检查网络或代理', error: String(error) };
   }
 }
