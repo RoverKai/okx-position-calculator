@@ -41,8 +41,9 @@ const fetchUSDTBalance = async () => {
         if (details && details.length > 0) {
           const usdtDetail = details.find((d: any) => d.ccy === 'USDT');
           if (usdtDetail) {
-            // 更新amount为USDT余额
-            amount.value = parseFloat(usdtDetail.cashBal) || 0;
+            // 更新amount为USDT余额，保留两位小数
+            const rawBalance = parseFloat(usdtDetail.cashBal) || 0;
+            amount.value = parseFloat(rawBalance.toFixed(2));
             return;
           }
         }
@@ -203,7 +204,7 @@ onMounted(() => {
 
     <div class="input-group">
       <label>当前本金(USDT):</label>
-      <input type="number" v-model="amount" disabled>
+      <input type="text" :value="amount.toFixed(2)" disabled>
     </div>
 
     <div class="input-group">
